@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VerboES" />
+  <title>VerboES — Испанские глаголы</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            surface: '#1e293b',
+            canvas: '#0f172a',
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Базовые стили и анимации для нативного мобильного ощущения */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-shake {
+      animation: shake 0.38s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.22s ease-out forwards;
+    }
+
+    /* Тонкий скроллбар для таблиц */
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+
+    .accent-btn:active {
+      transform: scale(0.92);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-amber-500 selection:text-slate-950">
+
+  <!-- Основной мобильный контейнер (центрирован на десктопе) -->
+  <div id="app" class="w-full max-w-md mx-auto flex flex-col min-h-screen bg-slate-900 shadow-2xl relative border-x border-slate-800/80">
+
+    <!-- Верхняя шапка -->
+    <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 flex items-center justify-center font-extrabold text-slate-950 text-sm shadow-lg shadow-amber-500/20">
+          ES
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-none tracking-tight">VerboES</h1>
+          <p class="text-[11px] text-slate-400 mt-0.5">España • vosotros</p>
+        </div>
+      </div>
+
+      <!-- Индикатор серии и дневной цели -->
+      <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1 bg-slate-800/90 border border-slate-700/80 px-2.5 py-1 rounded-full text-xs font-semibold text-amber-400" title="Дней подряд">
+          <span>🔥</span>
+          <span id="header-streak">0</span>
+        </div>
+        <div class="flex items-center gap-1 bg-slate-800/90 border border-slate-700/80 px-2.5 py-1 rounded-full text-xs font-semibold text-emerald-400" title="Дневная цель">
+          <span id="header-daily">0/15</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Контентная область с отступом под нижнее меню -->
+    <main class="flex-1 overflow-y-auto px-4 pt-4 pb-24">
+
+      <!-- ========================================================= -->
+      <!-- ВКЛАДКА 1: ТРЕНИРОВКА                                     -->
+      <!-- ========================================================= -->
+      <section id="tab-train" class="space-y-4">
+
+        <!-- Экран настройки сессии (виден когда тренировка не запущена) -->
+        <div id="train-setup" class="space-y-4 animate-pop">
+          <!-- Карточка дневного прогресса -->
+          <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-slate-300 uppercase tracking-wider">Цель на сегодня</span>
+              <span id="setup-daily-text" class="text-xs font-bold text-emerald-400">0 из 15 глаголов</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden">
+              <div id="setup-daily-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div id="review-queue-banner" class="hidden mt-3 flex items-center justify-between bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2">
+              <span class="text-xs text-rose-300 font-medium">В очереди на повтор: <b id="review-queue-count">0</b></span>
+              <span class="text-[11px] text-rose-400">попадутся чаще</span>
+            </div>
+          </div>
+
+          <!-- Выбор режима тренировки -->
+          <div class="space-y-2">
+            <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1">Режим тренировки</label>
+            <div class="grid grid-cols-2 gap-2" id="mode-selector">
+              <button data-mode="mixed" class="mode-btn p-3 rounded-xl border text-left transition-all bg-amber-500/15 border-amber-500 text-amber-300">
+                <div class="text-base mb-0.5">🎲</div>
+                <div class="text-sm font-bold">Смешанный</div>
+                <div class="text-[11px] opacity-80">Все 3 формата</div>
+              </button>
+              <button data-mode="type" class="mode-btn p-3 rounded-xl border text-left transition-all bg-slate-800/70 border-slate-700 text-slate-300">
+                <div class="text-base mb-0.5">⌨️</div>
+                <div class="text-sm font-bold">Ввод руками</div>
+                <div class="text-[11px] opacity-70">С акцентами</div>
+              </button>
+              <button data-mode="choice" class="mode-btn p-3 rounded-xl border text-left transition-all bg-slate-800/70 border-slate-700 text-slate-300">
+                <div class="text-base mb-0.5">⚡</div>
+                <div class="text-sm font-bold">Блиц-выбор</div>
+                <div class="text-[11px] opacity-70">4 варианта ответа</div>
+              </button>
+              <button data-mode="builder" class="mode-btn p-3 rounded-xl border text-left transition-all bg-slate-800/70 border-slate-700 text-slate-300">
+                <div class="text-base mb-0.5">🧩</div>
+                <div class="text-sm font-bold">Конструктор</div>
+                <div class="text-[11px] opacity-70">Выбор окончания</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Выбор времён -->
+          <div class="space-y-2">
+            <label class="text-xs font-semibold text-slate-400 uppercase tracking-wider px-1">Времена для отработки</label>
+            <div class="grid grid-cols-1 gap-2" id="tense-filters">
+              <!-- Заполняется через JS -->
+            </div>
+          </div>
+
+          <!-- Фильтр глаголов -->
+          <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-3 flex items-center justify-between">
+            <div>
+              <div class="text-sm font-semibold">Только неправильные</div>
+              <div class="text-[11px] text-slate-400">ser, estar, tener, ir, hacer и др.</div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="filter-irregular" class="sr-only peer" />
+              <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+            </label>
+          </div>
+
+          <!-- Кнопка старта -->
+          <button id="btn-start-session" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-base shadow-lg shadow-amber-500/25 transition-transform active:scale-[0.98]">
+            Начать тренировку
+          </button>
+        </div>
+
+        <!-- Активный экран тренировки -->
+        <div id="train-active" class="hidden space-y-4">
+          <!-- Верхняя панель сессии -->
+          <div class="flex items-center justify-between">
+            <button id="btn-exit-session" class="text-xs font-semibold text-slate-400 hover:text-slate-200 px-2.5 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/60">
+              ← Настройки
+            </button>
+            <span id="session-mode-badge" class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-800 text-amber-400 border border-slate-700">
+              Ввод руками
+            </span>
+            <button id="btn-open-kb-modal" class="w-8 h-8 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-bold text-sm flex items-center justify-center hover:bg-indigo-500/30" title="Шпаргалка по времени">
+              ?
+            </button>
+          </div>
+
+          <!-- Карточка задания -->
+          <div id="question-card" class="bg-slate-800/90 border border-slate-700/80 rounded-3xl p-5 shadow-xl space-y-4">
+            <!-- Метаданные: время и бейдж типа глагола -->
+            <div class="flex items-center justify-between gap-2">
+              <span id="q-tense-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                Presente
+              </span>
+              <div class="flex items-center gap-1.5">
+                <span id="q-repeat-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                  ПОВТОР
+                </span>
+                <span id="q-type-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-900 text-slate-400 border border-slate-700">
+                  -ar
+                </span>
+              </div>
+            </div>
+
+            <!-- Инфинитив и перевод -->
+            <div class="text-center py-2">
+              <div id="q-infinitive" class="text-4xl font-extrabold tracking-tight text-white">hablar</div>
+              <div id="q-translation" class="text-sm text-slate-400 mt-1">говорить</div>
+            </div>
+
+            <!-- Местоимение -->
+            <div class="bg-slate-900/90 border border-slate-700/70 rounded-2xl py-2.5 px-4 flex items-center justify-between">
+              <span class="text-xs text-slate-400">Лицо / число:</span>
+              <span id="q-pronoun" class="text-base font-bold text-emerald-400">vosotros / vosotras</span>
+            </div>
+
+            <!-- РЕЖИМ 1: ВВОД РУКАМИ -->
+            <div id="input-area-type" class="space-y-3">
+              <div class="relative">
+                <input
+                  id="answer-input"
+                  type="text"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  autocorrect="off"
+                  spellcheck="false"
+                  placeholder="Введи форму глагола..."
+                  class="w-full bg-slate-950 border-2 border-slate-700 focus:border-amber-400 rounded-2xl px-4 py-3.5 text-center text-xl font-bold text-white outline-none transition-colors"
+                />
+              </div>
+
+              <!-- Панель кнопок диакритики -->
+              <div class="flex items-center justify-between gap-1.5">
+                <button type="button" data-char="á" class="accent-btn flex-1 py-2.5 rounded-xl bg-slate-700/90 hover:bg-slate-600 text-white font-bold text-lg border border-slate-600 shadow-sm">á</button>
+                <button type="button" data-char="é" class="accent-btn flex-1 py-2.5 rounded-xl bg-slate-700/90 hover:bg-slate-600 text-white font-bold text-lg border border-slate-600 shadow-sm">é</button>
+                <button type="button" data-char="í" class="accent-btn flex-1 py-2.5 rounded-xl bg-slate-700/90 hover:bg-slate-600 text-white font-bold text-lg border border-slate-600 shadow-sm">í</button>
+                <button type="button" data-char="ó" class="accent-btn flex-1 py-2.5 rounded-xl bg-slate-700/90 hover:bg-slate-600 text-white font-bold text-lg border border-slate-600 shadow-sm">ó</button>
+                <button type="button" data-char="ú" class="accent-btn flex-1 py-2.5 rounded-xl bg-slate-700/90 hover:bg-slate-600 text-white font-bold text-lg border border-slate-600 shadow-sm">ú</button>
+                <button type="button" data-char="ñ" class="accent-btn flex-1 py-2.5 rounded-xl bg-slate-700/90 hover:bg-slate-600 text-white font-bold text-lg border border-slate-600 shadow-sm">ñ</button>
+              </div>
+
+              <button id="btn-check-type" class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-base transition-transform active:scale-[0.98]">
+                Проверить
+              </button>
+            </div>
+
+            <!-- РЕЖИМ 2: БЛИЦ-ВЫБОР -->
+            <div id="input-area-choice" class="hidden grid grid-cols-2 gap-2.5">
+              <!-- Кнопки вариантов генерируются JS -->
+            </div>
+
+            <!-- РЕЖИМ 3: КОНСТРУКТОР ОКОНЧАНИЙ -->
+            <div id="input-area-builder" class="hidden space-y-3">
+              <div class="text-center bg-slate-950/80 border border-slate-700/80 rounded-2xl py-3 px-4">
+                <span class="text-xs text-slate-400 block mb-1">Выбери окончание к основе:</span>
+                <div class="text-2xl font-extrabold tracking-wide">
+                  <span id="builder-stem" class="text-white">habl</span><span class="text-amber-400 underline decoration-dashed underline-offset-4">___</span>
+                </div>
+              </div>
+              <div id="builder-options" class="grid grid-cols-3 gap-2">
+                <!-- Кнопки окончаний генерируются JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Блок обратной связи (результат + разбор) -->
+          <div id="feedback-box" class="hidden rounded-2xl p-4 border animate-pop space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div id="fb-title" class="text-base font-extrabold">Верно!</div>
+                <div id="fb-subtitle" class="text-xs mt-0.5 opacity-90">Отличная работа</div>
+              </div>
+              <div id="fb-icon" class="text-2xl">✅</div>
+            </div>
+
+            <!-- Разбор основы и окончания -->
+            <div class="bg-slate-950/60 rounded-xl px-3.5 py-2.5 flex items-center justify-between border border-white/10">
+              <span class="text-xs text-slate-400">Правильная форма:</span>
+              <span id="fb-breakdown" class="text-lg font-extrabold tracking-wide"></span>
+            </div>
+
+            <!-- Предупреждение об ударении (если ошибка только в диакритике) -->
+            <div id="fb-accent-diff" class="hidden text-xs bg-amber-500/15 border border-amber-500/40 text-amber-200 rounded-xl p-2.5 leading-relaxed"></div>
+
+            <button id="btn-next-question" class="w-full py-3 rounded-xl bg-white text-slate-950 font-extrabold text-sm hover:bg-slate-100 transition-transform active:scale-[0.98]">
+              Дальше →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- ВКЛАДКА 2: БАЗА ЗНАНИЙ                                    -->
+      <!-- ========================================================= -->
+      <section id="tab-kb" class="hidden space-y-4">
+        <div>
+          <h2 class="text-xl font-extrabold">База знаний</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Кастильский вариант (Испания, с vosotros)</p>
+        </div>
+
+        <!-- Переключатель времён в базе знаний -->
+        <div class="flex gap-1.5 overflow-x-auto pb-1" id="kb-tense-tabs">
+          <!-- Генерируется через JS -->
+        </div>
+
+        <!-- Контент выбранного времени -->
+        <div id="kb-content" class="space-y-4">
+          <!-- Генерируется через JS -->
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- ВКЛАДКА 3: ПРОГРЕСС И НАСТРОЙКИ                           -->
+      <!-- ========================================================= -->
+      <section id="tab-progress" class="hidden space-y-4">
+        <div>
+          <h2 class="text-xl font-extrabold">Твой прогресс</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Данные сохраняются на устройстве</p>
+        </div>
+
+        <!-- Сводные карточки -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-3 text-center">
+            <div id="stat-total" class="text-2xl font-extrabold text-white">0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Ответов</div>
+          </div>
+          <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-3 text-center">
+            <div id="stat-accuracy" class="text-2xl font-extrabold text-emerald-400">0%</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Точность</div>
+          </div>
+          <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl p-3 text-center">
+            <div id="stat-streak" class="text-2xl font-extrabold text-amber-400">0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Серия (дн.)</div>
+          </div>
+        </div>
+
+        <!-- Точность по временам -->
+        <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm font-bold">Точность по временам</h3>
+          <div id="stat-by-tense" class="space-y-3">
+            <!-- Заполняется JS -->
+          </div>
+        </div>
+
+        <!-- Очередь на повтор -->
+        <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">Сложные глаголы (очередь SRS)</h3>
+            <span id="stat-queue-count" class="text-xs font-bold text-rose-400">0</span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Глаголы, в которых ты ошибся, автоматически попадают сюда и чаще появляются в тренировке до правильного ответа.
+          </p>
+        </div>
+
+        <!-- Инструкция PWA -->
+        <div class="bg-indigo-500/10 border border-indigo-500/30 rounded-2xl p-4 space-y-1.5">
+          <div class="text-sm font-bold text-indigo-300">📱 Как установить как приложение</div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Открой этот файл в Chrome (Android) или Safari (iOS) → нажми «Поделиться» или меню <b>⋮</b> → выбери <b>«На экран «Домой»»</b>. Приложение будет работать без интернета.
+          </p>
+        </div>
+
+        <!-- Сброс прогресса (с кастомным подтверждением без confirm()) -->
+        <div class="pt-2">
+          <button id="btn-reset-request" class="w-full py-3 rounded-xl border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 text-xs font-semibold transition-colors">
+            Сбросить всю статистику
+          </button>
+          <div id="reset-confirm-box" class="hidden mt-2 bg-rose-950/60 border border-rose-500/50 rounded-xl p-3 flex items-center justify-between gap-2">
+            <span class="text-xs text-rose-200">Точно сбросить?</span>
+            <div class="flex gap-2">
+              <button id="btn-reset-cancel" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold text-slate-200">Отмена</button>
+              <button id="btn-reset-confirm" class="px-3 py-1.5 rounded-lg bg-rose-600 text-xs font-bold text-white">Да, сбросить</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Нижняя навигация -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-3 py-2 flex items-center justify-around">
+      <button data-tab="train" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-4 rounded-xl text-amber-400 transition-colors">
+        <span class="text-lg">🎯</span>
+        <span class="text-[11px] font-semibold">Тренировка</span>
+      </button>
+      <button data-tab="kb" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-4 rounded-xl text-slate-400 hover:text-slate-200 transition-colors">
+        <span class="text-lg">📚</span>
+        <span class="text-[11px] font-semibold">База знаний</span>
+      </button>
+      <button data-tab="progress" class="nav-btn flex flex-col items-center gap-0.5 py-1 px-4 rounded-xl text-slate-400 hover:text-slate-200 transition-colors">
+        <span class="text-lg">📊</span>
+        <span class="text-[11px] font-semibold">Прогресс</span>
+      </button>
+    </nav>
+
+    <!-- Модальное окно быстрой шпаргалки (?) -->
+    <div id="kb-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full max-w-md max-h-[85vh] bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-pop">
+        <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+          <div class="font-bold text-base" id="kb-modal-title">Шпаргалка по времени</div>
+          <button id="btn-close-kb-modal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold hover:bg-slate-700">✕</button>
+        </div>
+        <div id="kb-modal-body" class="p-4 overflow-y-auto space-y-3"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- ЛОГИКА ПРИЛОЖЕНИЯ И БАЗА ДАННЫХ                           -->
+  <!-- ========================================================= -->
+  <script>
+    // Местоимения (строго Испания, включая vosotros/vosotras)
+    const PRONOUNS = [
+      { key: 0, label: 'yo', short: 'yo' },
+      { key: 1, label: 'tú', short: 'tú' },
+      { key: 2, label: 'él / ella / Ud.', short: 'él/ella' },
+      { key: 3, label: 'nosotros / nosotras', short: 'nosotros' },
+      { key: 4, label: 'vosotros / vosotras', short: 'vosotros' },
+      { key: 5, label: 'ellos / ellas / Uds.', short: 'ellos' },
+    ];
+
+    // Описание времён
+    const TENSES = {
+      presente: {
+        id: 'presente',
+        name: 'Presente',
+        fullName: 'Presente de Indicativo',
+        ru: 'Настоящее',
+        rule: 'Описывает действия прямо сейчас, регулярные привычки и общеизвестные факты. Основа берётся от инфинитива без -ar/-er/-ir.',
+        markers: [
+          { es: 'ahora', ru: 'сейчас' },
+          { es: 'siempre', ru: 'всегда' },
+          { es: 'normalmente', ru: 'обычно' },
+          { es: 'todos los días', ru: 'каждый день' },
+          { es: 'a menudo', ru: 'часто' },
+          { es: 'nunca', ru: 'никогда' },
+        ],
+        endings: {
+          ar: ['o', 'as', 'a', 'amos', 'áis', 'an'],
+          er: ['o', 'es', 'e', 'emos', 'éis', 'en'],
+          ir: ['o', 'es', 'e', 'imos', 'ís', 'en'],
+        },
+        irregularNote: 'Ключевые исключения: ser, estar, ir, tener, hacer, venir, decir, poder, querer, saber, dar, ver, salir.'
+      },
+      indefinido: {
+        id: 'indefinido',
+        name: 'Indefinido',
+        fullName: 'Pretérito Indefinido',
+        ru: 'Прошедшее завершённое',
+        rule: 'Однократное, завершённое действие в прошлом. Обратите особое внимание на графические ударения в 1-м и 3-м лице ед. ч. (hablé / habló)!',
+        markers: [
+          { es: 'ayer', ru: 'вчера' },
+          { es: 'anoche', ru: 'вчера вечером' },
+          { es: 'el año pasado', ru: 'в прошлом году' },
+          { es: 'la semana pasada', ru: 'на прошлой неделе' },
+          { es: 'hace dos días', ru: 'два дня назад' },
+          { es: 'en 2020', ru: 'в 2020 году' },
+        ],
+        endings: {
+          ar: ['é', 'aste', 'ó', 'amos', 'asteis', 'aron'],
+          er: ['í', 'iste', 'ió', 'imos', 'isteis', 'ieron'],
+          ir: ['í', 'iste', 'ió', 'imos', 'isteis', 'ieron'],
+        },
+        irregularNote: 'В Indefinido много неправильных основ (tuv-, hic-, pud-, quis-, vin-, dij-, sup-, estuv-), а также ser и ir имеют одинаковые формы: fui, fuiste, fue...'
+      },
+      imperfecto: {
+        id: 'imperfecto',
+        name: 'Imperfecto',
+        fullName: 'Pretérito Imperfecto',
+        ru: 'Прошедшее незавершённое',
+        rule: 'Регулярные действия в прошлом («раньше делал»), описания и фоновые процессы. Почти нет исключений!',
+        markers: [
+          { es: 'antes', ru: 'раньше' },
+          { es: 'cuando era niño', ru: 'когда был ребёнком' },
+          { es: 'mientras', ru: 'пока / в то время как' },
+          { es: 'a veces', ru: 'иногда' },
+          { es: 'todos los veranos', ru: 'каждое лето' },
+          { es: 'siempre (в прошлом)', ru: 'всегда' },
+        ],
+        endings: {
+          ar: ['aba', 'abas', 'aba', 'ábamos', 'abais', 'aban'],
+          er: ['ía', 'ías', 'ía', 'íamos', 'íais', 'ían'],
+          ir: ['ía', 'ías', 'ía', 'íamos', 'íais', 'ían'],
+        },
+        irregularNote: 'В Imperfecto ВСЕГО ТРИ неправильных глагола: ser (era...), ir (iba...) и ver (veía...).'
+      },
+      futuro: {
+        id: 'futuro',
+        name: 'Futuro',
+        fullName: 'Futuro Simple',
+        ru: 'Будущее простое',
+        rule: 'Самое простое время! Окончания добавляются прямо к ПОЛНОМУ инфинитиву и одинаковы для всех трёх спряжений (-ar, -er, -ir).',
+        markers: [
+          { es: 'mañana', ru: 'завтра' },
+          { es: 'pronto', ru: 'скоро' },
+          { es: 'la próxima semana', ru: 'на следующей неделе' },
+          { es: 'el año que viene', ru: 'в следующем году' },
+          { es: 'después', ru: 'потом' },
+          { es: 'en el futuro', ru: 'в будущем' },
+        ],
+        endings: {
+          ar: ['é', 'ás', 'á', 'emos', 'éis', 'án'],
+          er: ['é', 'ás', 'á', 'emos', 'éis', 'án'],
+          ir: ['é', 'ás', 'á', 'emos', 'éis', 'án'],
+        },
+        irregularNote: 'Неправильные основы: tendr-, har-, podr-, querr-, dir-, vendr-, sabr-, saldr- (окончания остаются стандартными!).'
+      }
+    };
+
+    // Правильные глаголы (38 глаголов: -ar, -er, -ir)
+    const REGULAR_VERBS = [
+      // -ar (20)
+      { inf: 'hablar', ru: 'говорить', group: 'ar', irregular: false },
+      { inf: 'trabajar', ru: 'работать', group: 'ar', irregular: false },
+      { inf: 'estudiar', ru: 'учиться / изучать', group: 'ar', irregular: false },
+      { inf: 'comprar', ru: 'покупать', group: 'ar', irregular: false },
+      { inf: 'cantar', ru: 'петь', group: 'ar', irregular: false },
+      { inf: 'bailar', ru: 'танцевать', group: 'ar', irregular: false },
+      { inf: 'viajar', ru: 'путешествовать', group: 'ar', irregular: false },
+      { inf: 'escuchar', ru: 'слушать', group: 'ar', irregular: false },
+      { inf: 'mirar', ru: 'смотреть', group: 'ar', irregular: false },
+      { inf: 'caminar', ru: 'идти пешком / гулять', group: 'ar', irregular: false },
+      { inf: 'cocinar', ru: 'готовить еду', group: 'ar', irregular: false },
+      { inf: 'llamar', ru: 'звать / звонить', group: 'ar', irregular: false },
+      { inf: 'llegar', ru: 'приходить / приезжать', group: 'ar', irregular: false },
+      { inf: 'llevar', ru: 'нести / носить', group: 'ar', irregular: false },
+      { inf: 'necesitar', ru: 'нуждаться', group: 'ar', irregular: false },
+      { inf: 'pagar', ru: 'платить', group: 'ar', irregular: false },
+      { inf: 'preguntar', ru: 'спрашивать', group: 'ar', irregular: false },
+      { inf: 'terminar', ru: 'заканчивать', group: 'ar', irregular: false },
+      { inf: 'tomar', ru: 'брать / пить', group: 'ar', irregular: false },
+      { inf: 'usar', ru: 'использовать', group: 'ar', irregular: false },
+      // -er (10)
+      { inf: 'comer', ru: 'есть (кушать)', group: 'er', irregular: false },
+      { inf: 'beber', ru: 'пить', group: 'er', irregular: false },
+      { inf: 'aprender', ru: 'учить / осваивать', group: 'er', irregular: false },
+      { inf: 'correr', ru: 'бегать', group: 'er', irregular: false },
+      { inf: 'leer', ru: 'читать', group: 'er', irregular: false },
+      { inf: 'vender', ru: 'продавать', group: 'er', irregular: false },
+      { inf: 'comprender', ru: 'понимать', group: 'er', irregular: false },
+      { inf: 'romper', ru: 'ломать', group: 'er', irregular: false },
+      { inf: 'responder', ru: 'отвечать', group: 'er', irregular: false },
+      { inf: 'creer', ru: 'верить / думать', group: 'er', irregular: false },
+      // -ir (8)
+      { inf: 'vivir', ru: 'жить', group: 'ir', irregular: false },
+      { inf: 'escribir', ru: 'писать', group: 'ir', irregular: false },
+      { inf: 'abrir', ru: 'открывать', group: 'ir', irregular: false },
+      { inf: 'recibir', ru: 'получать', group: 'ir', irregular: false },
+      { inf: 'decidir', ru: 'решать', group: 'ir', irregular: false },
+      { inf: 'subir', ru: 'подниматься', group: 'ir', irregular: false },
+      { inf: 'partir', ru: 'уезжать / делить', group: 'ir', irregular: false },
+      { inf: 'permitir', ru: 'разрешать', group: 'ir', irregular: false },
+    ];
+
+    // Ключевые неправильные глаголы (13 глаголов с точными таблицами)
+    const IRREGULAR_VERBS = [
+      {
+        inf: 'ser', ru: 'быть (постоянно)', group: 'er', irregular: true,
+        forms: {
+          presente:   ['soy', 'eres', 'es', 'somos', 'sois', 'son'],
+          indefinido: ['fui', 'fuiste', 'fue', 'fuimos', 'fuisteis', 'fueron'],
+          imperfecto: ['era', 'eras', 'era', 'éramos', 'erais', 'eran'],
+          futuro:     ['seré', 'serás', 'será', 'seremos', 'seréis', 'serán']
+        }
+      },
+      {
+        inf: 'estar', ru: 'быть / находиться', group: 'ar', irregular: true,
+        forms: {
+          presente:   ['estoy', 'estás', 'está', 'estamos', 'estáis', 'están'],
+          indefinido: ['estuve', 'estuviste', 'estuvo', 'estuvimos', 'estuvisteis', 'estuvieron'],
+          imperfecto: ['estaba', 'estabas', 'estaba', 'estábamos', 'estabais', 'estaban'],
+          futuro:     ['estaré', 'estarás', 'estará', 'estaremos', 'estaréis', 'estarán']
+        }
+      },
+      {
+        inf: 'tener', ru: 'иметь', group: 'er', irregular: true,
+        forms: {
+          presente:   ['tengo', 'tienes', 'tiene', 'tenemos', 'tenéis', 'tienen'],
+          indefinido: ['tuve', 'tuviste', 'tuvo', 'tuvimos', 'tuvisteis', 'tuvieron'],
+          imperfecto: ['tenía', 'tenías', 'tenía', 'teníamos', 'teníais', 'tenían'],
+          futuro:     ['tendré', 'tendrás', 'tendrá', 'tendremos', 'tendréis', 'tendrán']
+        }
+      },
+      {
+        inf: 'ir', ru: 'идти / ехать', group: 'ir', irregular: true,
+        forms: {
+          presente:   ['voy', 'vas', 'va', 'vamos', 'vais', 'van'],
+          indefinido: ['fui', 'fuiste', 'fue', 'fuimos', 'fuisteis', 'fueron'],
+          imperfecto: ['iba', 'ibas', 'iba', 'íbamos', 'ibais', 'iban'],
+          futuro:     ['iré', 'irás', 'irá', 'iremos', 'iréis', 'irán']
+        }
+      },
+      {
+        inf: 'hacer', ru: 'делать', group: 'er', irregular: true,
+        forms: {
+          presente:   ['hago', 'haces', 'hace', 'hacemos', 'hacéis', 'hacen'],
+          indefinido: ['hice', 'hiciste', 'hizo', 'hicimos', 'hicisteis', 'hicieron'],
+          imperfecto: ['hacía', 'hacías', 'hacía', 'hacíamos', 'hacíais', 'hacían'],
+          futuro:     ['haré', 'harás', 'hará', 'haremos', 'haréis', 'harán']
+        }
+      },
+      {
+        inf: 'poder', ru: 'мочь', group: 'er', irregular: true,
+        forms: {
+          presente:   ['puedo', 'puedes', 'puede', 'podemos', 'podéis', 'pueden'],
+          indefinido: ['pude', 'pudiste', 'pudo', 'pudimos', 'pudisteis', 'pudieron'],
+          imperfecto: ['podía', 'podías', 'podía', 'podíamos', 'podíais', 'podían'],
+          futuro:     ['podré', 'podrás', 'podrá', 'podremos', 'podréis', 'podrán']
+        }
+      },
+      {
+        inf: 'querer', ru: 'хотеть / любить', group: 'er', irregular: true,
+        forms: {
+          presente:   ['quiero', 'quieres', 'quiere', 'queremos', 'queréis', 'quieren'],
+          indefinido: ['quise', 'quisiste', 'quiso', 'quisimos', 'quisisteis', 'quisieron'],
+          imperfecto: ['quería', 'querías', 'quería', 'queríamos', 'queríais', 'querían'],
+          futuro:     ['querré', 'querrás', 'querrá', 'querremos', 'querréis', 'querrán']
+        }
+      },
+      {
+        inf: 'decir', ru: 'сказать / говорить', group: 'ir', irregular: true,
+        forms: {
+          presente:   ['digo', 'dices', 'dice', 'decimos', 'decís', 'dicen'],
+          indefinido: ['dije', 'dijiste', 'dijo', 'dijimos', 'dijisteis', 'dijeron'],
+          imperfecto: ['decía', 'decías', 'decía', 'decíamos', 'decíais', 'decían'],
+          futuro:     ['diré', 'dirás', 'dirá', 'diremos', 'diréis', 'dirán']
+        }
+      },
+      {
+        inf: 'venir', ru: 'приходить', group: 'ir', irregular: true,
+        forms: {
+          presente:   ['vengo', 'vienes', 'viene', 'venimos', 'venís', 'vienen'],
+          indefinido: ['vine', 'viniste', 'vino', 'vinimos', 'vinisteis', 'vinieron'],
+          imperfecto: ['venía', 'venías', 'venía', 'veníamos', 'veníais', 'venían'],
+          futuro:     ['vendré', 'vendrás', 'vendrá', 'vendremos', 'vendréis', 'vendrán']
+        }
+      },
+      {
+        inf: 'saber', ru: 'знать', group: 'er', irregular: true,
+        forms: {
+          presente:   ['sé', 'sabes', 'sabe', 'sabemos', 'sabéis', 'saben'],
+          indefinido: ['supe', 'supiste', 'supo', 'supimos', 'supisteis', 'supieron'],
+          imperfecto: ['sabía', 'sabías', 'sabía', 'sabíamos', 'sabíais', 'sabían'],
+          futuro:     ['sabré', 'sabrás', 'sabrá', 'sabremos', 'sabréis', 'sabrán']
+        }
+      },
+      {
+        inf: 'dar', ru: 'давать', group: 'ar', irregular: true,
+        forms: {
+          presente:   ['doy', 'das', 'da', 'damos', 'dais', 'dan'],
+          indefinido: ['di', 'diste', 'dio', 'dimos', 'disteis', 'dieron'],
+          imperfecto: ['daba', 'dabas', 'daba', 'dábamos', 'dabais', 'daban'],
+          futuro:     ['daré', 'darás', 'dará', 'daremos', 'daréis', 'darán']
+        }
+      },
+      {
+        inf: 'ver', ru: 'видеть', group: 'er', irregular: true,
+        forms: {
+          presente:   ['veo', 'ves', 've', 'vemos', 'veis', 'ven'],
+          indefinido: ['vi', 'viste', 'vio', 'vimos', 'visteis', 'vieron'],
+          imperfecto: ['veía', 'veías', 'veía', 'veíamos', 'veíais', 'veían'],
+          futuro:     ['veré', 'verás', 'verá', 'veremos', 'veréis', 'verán']
+        }
+      },
+      {
+        inf: 'salir', ru: 'выходить', group: 'ir', irregular: true,
+        forms: {
+          presente:   ['salgo', 'sales', 'sale', 'salimos', 'salís', 'salen'],
+          indefinido: ['salí', 'saliste', 'salió', 'salimos', 'salisteis', 'salieron'],
+          imperfecto: ['salía', 'salías', 'salía', 'salíamos', 'salíais', 'salían'],
+          futuro:     ['saldré', 'saldrás', 'saldrá', 'saldremos', 'saldréis', 'saldrán']
+        }
+      }
+    ];
+
+    const ALL_VERBS = [...REGULAR_VERBS, ...IRREGULAR_VERBS];
+    const DAILY_GOAL = 15;
+    const STORAGE_KEY = 'verboes_stats_v1';
+
+    // Состояние приложения
+    let state = {
+      selectedMode: 'mixed',
+      selectedTenses: ['presente', 'indefinido', 'imperfecto', 'futuro'],
+      irregularOnly: false,
+      currentQuestion: null,
+      answered: false,
+      activeKbTense: 'presente',
+    };
+
+    // Статистика в localStorage
+    function getTodayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function loadStats() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          // Проверка дневного прогресса
+          if (parsed.lastDate !== getTodayStr()) {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yStr = yesterday.toISOString().slice(0, 10);
+            if (parsed.lastDate !== yStr) {
+              parsed.streak = 0;
+            }
+            parsed.todayCount = 0;
+            parsed.lastDate = getTodayStr();
+          }
+          return parsed;
+        }
+      } catch (e) {}
+      return {
+        total: 0,
+        correct: 0,
+        streak: 0,
+        todayCount: 0,
+        lastDate: getTodayStr(),
+        byTense: {
+          presente: { total: 0, correct: 0 },
+          indefinido: { total: 0, correct: 0 },
+          imperfecto: { total: 0, correct: 0 },
+          futuro: { total: 0, correct: 0 },
+        },
+        reviewQueue: [] // элементы вида { inf, tense, pronounIdx }
+      };
+    }
+
+    let stats = loadStats();
+
+    function saveStats() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
+      } catch (e) {}
+      updateHeaderAndSetupUI();
+    }
+
+    // Утилита спряжения
+    function conjugateVerb(verb, tenseId, pronounIdx) {
+      if (verb.irregular && verb.forms && verb.forms[tenseId]) {
+        const form = verb.forms[tenseId][pronounIdx];
+        const ending = TENSES[tenseId].endings[verb.group][pronounIdx];
+        let stem = form;
+        if (form.endsWith(ending) && form.length > ending.length) {
+          stem = form.slice(0, form.length - ending.length);
+        } else {
+          // для полностью супплетивных форм (fui, soy, voy)
+          return { full: form, stem: '', ending: form, isFullIrregular: true };
+        }
+        return { full: form, stem, ending, isFullIrregular: false };
+      }
+
+      // Правильное спряжение
+      const ending = TENSES[tenseId].endings[verb.group][pronounIdx];
+      let stem = tenseId === 'futuro' ? verb.inf : verb.inf.slice(0, -2);
+      return { full: stem + ending, stem, ending, isFullIrregular: false };
+    }
+
+    // Убрать диакритику для сравнения ударений
+    function stripAccents(str) {
+      return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    // Обновление UI шапки и экрана настроек
+    function updateHeaderAndSetupUI() {
+      document.getElementById('header-streak').textContent = stats.streak;
+      document.getElementById('header-daily').textContent = `${stats.todayCount}/${DAILY_GOAL}`;
+      document.getElementById('setup-daily-text').textContent = `${stats.todayCount} из ${DAILY_GOAL} глаголов`;
+      const pct = Math.min(100, Math.round((stats.todayCount / DAILY_GOAL) * 100));
+      document.getElementById('setup-daily-bar').style.width = `${pct}%`;
+
+      const qLen = stats.reviewQueue.length;
+      const banner = document.getElementById('review-queue-banner');
+      if (qLen > 0) {
+        banner.classList.remove('hidden');
+        document.getElementById('review-queue-count').textContent = qLen;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    // Рендер чекбоксов времён
+    function renderTenseFilters() {
+      const container = document.getElementById('tense-filters');
+      container.innerHTML = Object.values(TENSES).map(t => {
+        const active = state.selectedTenses.includes(t.id);
+        return `
+          <button data-tense="${t.id}" class="tense-toggle flex items-center justify-between px-3.5 py-2.5 rounded-xl border transition-all ${
+            active
+              ? 'bg-emerald-500/15 border-emerald-500 text-emerald-200'
+              : 'bg-slate-800/70 border-slate-700 text-slate-400'
+          }">
+            <div class="text-left">
+              <div class="text-sm font-bold">${t.name}</div>
+              <div class="text-[11px] opacity-80">${t.ru}</div>
+            </div>
+            <div class="w-5 h-5 rounded-md border flex items-center justify-center text-xs font-bold ${
+              active ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-slate-600'
+            }">${active ? '✓' : ''}</div>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.tense-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.tense;
+          if (state.selectedTenses.includes(id)) {
+            if (state.selectedTenses.length > 1) {
+              state.selectedTenses = state.selectedTenses.filter(x => x !== id);
+            }
+          } else {
+            state.selectedTenses.push(id);
+          }
+          renderTenseFilters();
+        });
+      });
+    }
+
+    // Выбор режима
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.selectedMode = btn.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          b.className = 'mode-btn p-3 rounded-xl border text-left transition-all bg-slate-800/70 border-slate-700 text-slate-300';
+        });
+        btn.className = 'mode-btn p-3 rounded-xl border text-left transition-all bg-amber-500/15 border-amber-500 text-amber-300';
+      });
+    });
+
+    document.getElementById('filter-irregular').addEventListener('change', e => {
+      state.irregularOnly = e.target.checked;
+    });
+
+    // Генерация следующего вопроса (с учётом очереди SRS)
+    function generateQuestion() {
+      state.answered = false;
+      const pool = state.irregularOnly ? IRREGULAR_VERBS : ALL_VERBS;
+
+      let verb, tenseId, pronounIdx, isRepeat = false;
+
+      // 35% шанс взять вопрос из очереди ошибок, если он подходит под выбранные времена
+      const eligibleQueue = stats.reviewQueue.filter(item =>
+        state.selectedTenses.includes(item.tense) &&
+        pool.some(v => v.inf === item.inf)
+      );
+
+      if (eligibleQueue.length > 0 && Math.random() < 0.35) {
+        const picked = eligibleQueue[Math.floor(Math.random() * eligibleQueue.length)];
+        verb = pool.find(v => v.inf === picked.inf);
+        tenseId = picked.tense;
+        pronounIdx = picked.pronounIdx;
+        isRepeat = true;
+      } else {
+        verb = pool[Math.floor(Math.random() * pool.length)];
+        tenseId = state.selectedTenses[Math.floor(Math.random() * state.selectedTenses.length)];
+        pronounIdx = Math.floor(Math.random() * PRONOUNS.length);
+      }
+
+      const conj = conjugateVerb(verb, tenseId, pronounIdx);
+
+      // Определяем фактический режим
+      let actualMode = state.selectedMode;
+      if (actualMode === 'mixed') {
+        const modes = ['type', 'choice', 'builder'];
+        actualMode = modes[Math.floor(Math.random() * modes.length)];
+      }
+      // Для полностью супплетивных форм (fui, soy) конструктор не подходит — меняем на выбор
+      if (actualMode === 'builder' && conj.isFullIrregular) {
+        actualMode = 'choice';
+      }
+
+      state.currentQuestion = { verb, tenseId, pronounIdx, conj, actualMode, isRepeat };
+      renderQuestionUI();
+    }
+
+    // Отрисовка карточки вопроса
+    function renderQuestionUI() {
+      const { verb, tenseId, pronounIdx, conj, actualMode, isRepeat } = state.currentQuestion;
+      const tense = TENSES[tenseId];
+      const pronoun = PRONOUNS[pronounIdx];
+
+      document.getElementById('feedback-box').classList.add('hidden');
+      document.getElementById('fb-accent-diff').classList.add('hidden');
+      document.getElementById('question-card').classList.remove('animate-shake');
+
+      const modeLabels = { type: '⌨️ Ввод руками', choice: '⚡ Блиц-выбор', builder: '🧩 Конструктор' };
+      document.getElementById('session-mode-badge').textContent = modeLabels[actualMode];
+
+      document.getElementById('q-tense-badge').textContent = `${tense.name} (${tense.ru})`;
+      document.getElementById('q-type-badge').textContent = verb.irregular ? 'неправильный' : `-${verb.group}`;
+      document.getElementById('q-repeat-badge').classList.toggle('hidden', !isRepeat);
+      document.getElementById('q-infinitive').textContent = verb.inf;
+      document.getElementById('q-translation').textContent = verb.ru;
+      document.getElementById('q-pronoun').textContent = pronoun.label;
+
+      // Показываем нужный блок ввода
+      document.getElementById('input-area-type').classList.toggle('hidden', actualMode !== 'type');
+      document.getElementById('input-area-choice').classList.toggle('hidden', actualMode !== 'choice');
+      document.getElementById('input-area-builder').classList.toggle('hidden', actualMode !== 'builder');
+
+      if (actualMode === 'type') {
+        const inp = document.getElementById('answer-input');
+        inp.value = '';
+        inp.disabled = false;
+        inp.className = 'w-full bg-slate-950 border-2 border-slate-700 focus:border-amber-400 rounded-2xl px-4 py-3.5 text-center text-xl font-bold text-white outline-none transition-colors';
+        setTimeout(() => inp.focus(), 80);
+      } else if (actualMode === 'choice') {
+        const options = buildChoiceOptions(verb, tenseId, pronounIdx, conj.full);
+        const grid = document.getElementById('input-area-choice');
+        grid.innerHTML = options.map(opt => `
+          <button data-opt="${opt}" class="choice-opt py-3.5 px-2 rounded-2xl bg-slate-900 hover:bg-slate-700 border-2 border-slate-700 text-base font-bold text-white transition-all active:scale-95">
+            ${opt}
+          </button>
+        `).join('');
+        grid.querySelectorAll('.choice-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.answered) return;
+            checkAnswer(btn.dataset.opt, btn);
+          });
+        });
+      } else if (actualMode === 'builder') {
+        document.getElementById('builder-stem').textContent = conj.stem;
+        const endingsPool = TENSES[tenseId].endings[verb.group];
+        // Уникальные окончания для текущего времени + запас из других
+        const unique = [...new Set([...endingsPool])];
+        // Перемешиваем
+        unique.sort(() => Math.random() - 0.5);
+        const bGrid = document.getElementById('builder-options');
+        bGrid.innerHTML = unique.map(end => `
+          <button data-end="${end}" class="builder-opt py-3 rounded-xl bg-slate-900 hover:bg-slate-700 border-2 border-slate-700 text-base font-extrabold text-amber-300 transition-all active:scale-95">
+            -${end}
+          </button>
+        `).join('');
+        bGrid.querySelectorAll('.builder-opt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.answered) return;
+            checkAnswer(conj.stem + btn.dataset.end, btn);
+          });
+        });
+      }
+    }
+
+    // Генерация 4 правдоподобных вариантов (ловушки по временам, лицам и акцентам)
+    function buildChoiceOptions(verb, tenseId, pronounIdx, correctForm) {
+      const set = new Set([correctForm]);
+      const noAcc = stripAccents(correctForm);
+      if (noAcc !== correctForm) set.add(noAcc);
+
+      // Ловушка: другое лицо того же времени
+      for (let i = 0; i < 6; i++) {
+        if (set.size >= 4) break;
+        const alt = conjugateVerb(verb, tenseId, (pronounIdx + i + 1) % 6).full;
+        set.add(alt);
+      }
+      // Ловушка: другое время того же лица
+      const otherTenses = Object.keys(TENSES).filter(t => t !== tenseId);
+      for (const ot of otherTenses) {
+        if (set.size >= 4) break;
+        set.add(conjugateVerb(verb, ot, pronounIdx).full);
+      }
+
+      return [...set].slice(0, 4).sort(() => Math.random() - 0.5);
+    }
+
+    // Проверка ответа
+    function checkAnswer(userRaw, clickedBtn = null) {
+      if (state.answered) return;
+      const user = userRaw.trim().toLowerCase();
+      if (!user) return;
+
+      state.answered = true;
+      const { verb, tenseId, pronounIdx, conj } = state.currentQuestion;
+      const correct = conj.full.toLowerCase();
+      const isCorrect = user === correct;
+      const isAccentOnlyError = !isCorrect && stripAccents(user) === stripAccents(correct);
+
+      // Обновляем статистику
+      stats.total += 1;
+      stats.todayCount += 1;
+      stats.byTense[tenseId].total += 1;
+      if (stats.todayCount === 1 && stats.streak === 0) stats.streak = 1;
+      if (stats.lastDate !== getTodayStr()) stats.lastDate = getTodayStr();
+
+      const qKeyIdx = stats.reviewQueue.findIndex(item =>
+        item.inf === verb.inf && item.tense === tenseId && item.pronounIdx === pronounIdx
+      );
+
+      if (isCorrect) {
+        stats.correct += 1;
+        stats.byTense[tenseId].correct += 1;
+        if (qKeyIdx !== -1) stats.reviewQueue.splice(qKeyIdx, 1);
+      } else {
+        if (qKeyIdx === -1) {
+          stats.reviewQueue.push({ inf: verb.inf, tense: tenseId, pronounIdx });
+        }
+      }
+      saveStats();
+
+      // Визуальный отклик
+      const fbBox = document.getElementById('feedback-box');
+      const fbTitle = document.getElementById('fb-title');
+      const fbSub = document.getElementById('fb-subtitle');
+      const fbIcon = document.getElementById('fb-icon');
+      const fbDiff = document.getElementById('fb-accent-diff');
+      const fbBreak = document.getElementById('fb-breakdown');
+
+      if (conj.isFullIrregular) {
+        fbBreak.innerHTML = `<span class="text-amber-400">${conj.full}</span>`;
+      } else {
+        fbBreak.innerHTML = `<span class="text-white">${conj.stem}</span><span class="text-amber-400 underline decoration-2 underline-offset-4">${conj.ending}</span>`;
+      }
+
+      fbBox.classList.remove('hidden');
+      if (isCorrect) {
+        fbBox.className = 'rounded-2xl p-4 border animate-pop space-y-3 bg-emerald-500/15 border-emerald-500/50 text-emerald-100';
+        fbTitle.textContent = 'Верно!';
+        fbSub.textContent = 'Точное попадание вместе с ударением';
+        fbIcon.textContent = '✅';
+        fbDiff.classList.add('hidden');
+      } else {
+        document.getElementById('question-card').classList.add('animate-shake');
+        fbBox.className = 'rounded-2xl p-4 border animate-pop space-y-3 bg-rose-500/15 border-rose-500/50 text-rose-100';
+        fbTitle.textContent = isAccentOnlyError ? 'Почти! Ошибка в ударении' : 'Неверно';
+        fbSub.textContent = 'Добавлено в очередь на повтор';
+        fbIcon.textContent = isAccentOnlyError ? '⚠️' : '❌';
+
+        if (isAccentOnlyError) {
+          fbDiff.classList.remove('hidden');
+          fbDiff.innerHTML = `Ты ввёл: <b>${user}</b> — а правильно с ударением: <b>${correct}</b>.`;
+        } else {
+          fbDiff.classList.add('hidden');
+        }
+      }
+
+      // Подсветка кнопок / инпута
+      if (state.currentQuestion.actualMode === 'type') {
+        const inp = document.getElementById('answer-input');
+        inp.disabled = true;
+        inp.className = `w-full bg-slate-950 border-2 rounded-2xl px-4 py-3.5 text-center text-xl font-bold outline-none ${
+          isCorrect ? 'border-emerald-500 text-emerald-300' : 'border-rose-500 text-rose-300'
+        }`;
+      } else if (clickedBtn) {
+        clickedBtn.classList.add(isCorrect ? 'border-emerald-500' : 'border-rose-500');
+        clickedBtn.classList.add(isCorrect ? 'bg-emerald-500/20' : 'bg-rose-500/20');
+      }
+    }
+
+    // Вставка символа диакритики в инпут
+    document.querySelectorAll('.accent-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const inp = document.getElementById('answer-input');
+        if (inp.disabled) return;
+        const char = btn.dataset.char;
+        const start = inp.selectionStart ?? inp.value.length;
+        const end = inp.selectionEnd ?? inp.value.length;
+        inp.value = inp.value.slice(0, start) + char + inp.value.slice(end);
+        inp.focus();
+        inp.setSelectionRange(start + 1, start + 1);
+      });
+    });
+
+    // Обработчики кнопок тренировки
+    document.getElementById('btn-start-session').addEventListener('click', () => {
+      document.getElementById('train-setup').classList.add('hidden');
+      document.getElementById('train-active').classList.remove('hidden');
+      generateQuestion();
+    });
+
+    document.getElementById('btn-exit-session').addEventListener('click', () => {
+      document.getElementById('train-active').classList.add('hidden');
+      document.getElementById('train-setup').classList.remove('hidden');
+      updateHeaderAndSetupUI();
+    });
+
+    document.getElementById('btn-check-type').addEventListener('click', () => {
+      checkAnswer(document.getElementById('answer-input').value);
+    });
+
+    document.getElementById('answer-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        if (state.answered) generateQuestion();
+        else checkAnswer(e.target.value);
+      }
+    });
+
+    document.getElementById('btn-next-question').addEventListener('click', generateQuestion);
+
+    // =========================================================
+    // БАЗА ЗНАНИЙ (РЕНДЕР И МОДАЛЬНОЕ ОКНО)
+    // =========================================================
+    function buildKnowledgeHTML(tenseId) {
+      const t = TENSES[tenseId];
+      const rows = PRONOUNS.map((p, idx) => `
+        <tr class="border-b border-slate-800/80 last:border-0">
+          <td class="py-2 pr-2 text-xs text-slate-400 font-medium">${p.short}</td>
+          <td class="py-2 px-1 text-center text-sm font-bold text-amber-300">-${t.endings.ar[idx]}</td>
+          <td class="py-2 px-1 text-center text-sm font-bold text-emerald-300">-${t.endings.er[idx]}</td>
+          <td class="py-2 pl-1 text-center text-sm font-bold text-sky-300">-${t.endings.ir[idx]}</td>
+        </tr>
+      `).join('');
+
+      const markers = t.markers.map(m => `
+        <div class="bg-slate-900 border border-slate-700/70 rounded-xl px-2.5 py-1.5 text-xs">
+          <span class="font-bold text-white">${m.es}</span>
+          <span class="text-slate-400"> — ${m.ru}</span>
+        </div>
+      `).join('');
+
+      return `
+        <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4 space-y-2">
+          <div class="text-base font-extrabold text-white">${t.fullName}</div>
+          <div class="text-xs text-amber-400 font-semibold">${t.ru}</div>
+          <p class="text-xs text-slate-300 leading-relaxed pt-1">${t.rule}</p>
+        </div>
+
+        <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4">
+          <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Окончания (включая vosotros)</div>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-700 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="pb-2">Лицо</th>
+                <th class="pb-2 text-center text-amber-400">-ar</th>
+                <th class="pb-2 text-center text-emerald-400">-er</th>
+                <th class="pb-2 text-center text-sky-400">-ir</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+
+        <div class="bg-slate-800/70 border border-slate-700/70 rounded-2xl p-4 space-y-2">
+          <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Маркеры времени</div>
+          <div class="flex flex-wrap gap-1.5">${markers}</div>
+        </div>
+
+        <div class="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 text-xs text-rose-200 leading-relaxed">
+          <b>Важно:</b> ${t.irregularNote}
+        </div>
+      `;
+    }
+
+    function renderKB() {
+      const tabs = document.getElementById('kb-tense-tabs');
+      tabs.innerHTML = Object.values(TENSES).map(t => `
+        <button data-kbt="${t.id}" class="kb-tense-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+          state.activeKbTense === t.id
+            ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+            : 'bg-slate-800 border-slate-700 text-slate-400'
+        }">${t.name}</button>
+      `).join('');
+
+      tabs.querySelectorAll('.kb-tense-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeKbTense = btn.dataset.kbt;
+          renderKB();
+        });
+      });
+
+      document.getElementById('kb-content').innerHTML = buildKnowledgeHTML(state.activeKbTense);
+    }
+
+    // Модальное окно (?) прямо в тренировке
+    document.getElementById('btn-open-kb-modal').addEventListener('click', () => {
+      const tId = state.currentQuestion ? state.currentQuestion.tenseId : 'presente';
+      document.getElementById('kb-modal-title').textContent = `Шпаргалка: ${TENSES[tId].name}`;
+      document.getElementById('kb-modal-body').innerHTML = buildKnowledgeHTML(tId);
+      document.getElementById('kb-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-close-kb-modal').addEventListener('click', () => {
+      document.getElementById('kb-modal').classList.add('hidden');
+    });
+
+    // =========================================================
+    // ПРОГРЕСС И СБРОС
+    // =========================================================
+    function renderProgress() {
+      document.getElementById('stat-total').textContent = stats.total;
+      const acc = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
+      document.getElementById('stat-accuracy').textContent = `${acc}%`;
+      document.getElementById('stat-streak').textContent = stats.streak;
+      document.getElementById('stat-queue-count').textContent = stats.reviewQueue.length;
+
+      const byTenseEl = document.getElementById('stat-by-tense');
+      byTenseEl.innerHTML = Object.values(TENSES).map(t => {
+        const d = stats.byTense[t.id] || { total: 0, correct: 0 };
+        const pct = d.total > 0 ? Math.round((d.correct / d.total) * 100) : 0;
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-200">${t.name}</span>
+              <span class="text-slate-400">${pct}% (${d.correct}/${d.total})</span>
+            </div>
+            <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-400 rounded-full transition-all" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('btn-reset-request').addEventListener('click', () => {
+      document.getElementById('reset-confirm-box').classList.remove('hidden');
+    });
+    document.getElementById('btn-reset-cancel').addEventListener('click', () => {
+      document.getElementById('reset-confirm-box').classList.add('hidden');
+    });
+    document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      stats = loadStats();
+      document.getElementById('reset-confirm-box').classList.add('hidden');
+      renderProgress();
+      updateHeaderAndSetupUI();
+    });
+
+    // Навигация между вкладками
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.getElementById('tab-train').classList.toggle('hidden', target !== 'train');
+        document.getElementById('tab-kb').classList.toggle('hidden', target !== 'kb');
+        document.getElementById('tab-progress').classList.toggle('hidden', target !== 'progress');
+
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.className = b.dataset.tab === target
+            ? 'nav-btn flex flex-col items-center gap-0.5 py-1 px-4 rounded-xl text-amber-400 transition-colors'
+            : 'nav-btn flex flex-col items-center gap-0.5 py-1 px-4 rounded-xl text-slate-400 hover:text-slate-200 transition-colors';
+        });
+
+        if (target === 'kb') renderKB();
+        if (target === 'progress') renderProgress();
+      });
+    });
+
+    // Инициализация
+    renderTenseFilters();
+    renderKB();
+    updateHeaderAndSetupUI();
+  </script>
+</body>
+</html>
